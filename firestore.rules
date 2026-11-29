@@ -1,0 +1,134 @@
+rules_version = '2';
+
+// Free-plan (Spark) architecture: there is no Cloud Function standing
+// between a vote and the database, so THESE RULES are the entire
+// integrity layer. Read every comment before changing anything here.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Admin = has a document at admins/{uid}. No custom claims (those
+    // need a Cloud Function to set), so this is just existence.
+    function isAdmin() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function isApproved() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.approved == true;
+    }
+
+    // ---------------------------------------------------------------
+    // users — PRIVATE record: email, phone, approval status.
+    // Never exposed to other members; only the owner and admins can
+    // read it at all.
+    // ---------------------------------------------------------------
+    match /users/{uid} {
+      allow get: if isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+
+      // Anyone can create their OWN record, but only unapproved and
+      // never as an admin — approval and admin status are both things
+      // only an existing admin can grant.
+      allow create: if isSignedIn() && request.auth.uid == uid
+        && request.resource.data.approved == false;
+
+      // Admins may change anything. A member may only ever touch their
+      // own non-approval fields (photo, display name, phone, the
+      // "I've verified my email" flag) — never their own approval.
+      allow update: if isAdmin() || (
+        isSignedIn() && request.auth.uid == uid &&
+        request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['displayName', 'photoDataUrl', 'phone', 'emailVerifiedCopy'])
+      );
+
+      allow delete: if isAdmin();
+    }
+
+    // ---------------------------------------------------------------
+    // profiles — PUBLIC record: display name + photo only. Written
+    // only by an admin (at approval time, and whenever a member
+    // updates their own photo via an admin-mediated path is NOT
+    // needed — members write their own photo onto `users`, and an
+    // admin action copies it to `profiles`). This is what ballots and
+    // the home page read; it never carries email/phone.
+    // ---------------------------------------------------------------
+    match /profiles/{uid} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // ---------------------------------------------------------------
+    // admins — existence = admin. Only an existing admin can add or
+    // remove another admin; nobody can make themselves one.
+    // ---------------------------------------------------------------
+    match /admins/{uid} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    // ---------------------------------------------------------------
+    // tenures — one document per weekly voting window. Public read
+    // (the home page and ballot need it); only admins schedule,
+    // curate pools on, or announce winners on them.
+    // Fields: startAt, endAt (Timestamps), poolsHOH, poolsAsstHOH
+    // (arrays of uid), winners (map or null), serviceStart, serviceEnd.
+    // ---------------------------------------------------------------
+    match /tenures/{tenureId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    // ---------------------------------------------------------------
+    // votes — the integrity-critical collection. A vote's document ID
+    // is ALWAYS `${voterUid}_${tenureId}_${category}`. Because Firestore
+    // `create` can never overwrite an existing document, this id scheme
+    // is itself the "one vote per person per category per window" rule
+    // — no read-then-write race is possible.
+    // ---------------------------------------------------------------
+    match /votes/{voteId} {
+      // Admins can read every vote (needed to tally and announce).
+      // A member can only ever read their OWN vote (to show "you
+      // already voted" in the UI), never anyone else's.
+      allow get: if isAdmin() || (isSignedIn() && resource.data.voterUid == request.auth.uid);
+      allow list: if isAdmin();
+
+      allow create: if isApproved()
+        && request.resource.data.voterUid == request.auth.uid
+        && voteId == request.resource.data.voterUid + '_' + request.resource.data.tenureId + '_' + request.resource.data.category
+        && (request.resource.data.category == 'hoh' || request.resource.data.category == 'asstHoh')
+        && windowIsOpen(request.resource.data.tenureId)
+        && candidateIsOnBallot(request.resource.data.tenureId, request.resource.data.category, request.resource.data.candidateUid);
+
+      // Votes are permanent once cast — no edits, no deletes, by anyone
+      // (not even admins), so the tally can never be tampered with.
+      allow update, delete: if false;
+
+      function windowIsOpen(tenureId) {
+        let t = get(/databases/$(database)/documents/tenures/$(tenureId)).data;
+        return request.time >= t.startAt && request.time < t.endAt;
+      }
+
+      function candidateIsOnBallot(tenureId, category, candidateUid) {
+        let t = get(/databases/$(database)/documents/tenures/$(tenureId)).data;
+        return category == 'hoh'
+          ? (candidateUid in t.poolsHOH)
+          : (candidateUid in t.poolsAsstHOH);
+      }
+    }
+
+    // ---------------------------------------------------------------
+    // auditLog — admin-action trail. Admin-only in both directions;
+    // never edited or deleted once written.
+    // ---------------------------------------------------------------
+    match /auditLog/{entryId} {
+      allow read, create: if isAdmin();
+      allow update, delete: if false;
+    }
+  }
+}

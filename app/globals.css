@@ -1,0 +1,177 @@
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Fraunces:ital,wght@0,500;0,600;0,700;1,500&display=swap');
+@import "tailwindcss";
+
+/* ---------------------------------------------------------------
+   Design tokens — emerald / cream, premium & sleek (no gold)
+   --------------------------------------------------------------- */
+:root {
+  --ink: #0e1512;
+  --ink-2: #16211c;
+  --emerald: #1b4d3e;
+  --emerald-2: #123528;
+  --emerald-soft: #e3efe9;
+  --emerald-bright: #2f9e73;
+  --cream: #fbf9f3;
+  --cream-2: #f3efe4;
+  --line: #e4ded0;
+  --text: #241f18;
+  --text-soft: #6b6456;
+  --white: #ffffff;
+  --shadow-1: 0 1px 2px rgba(20, 20, 16, 0.04), 0 10px 30px -12px rgba(20, 20, 16, 0.18);
+  --shadow-2: 0 24px 60px -20px rgba(20, 20, 16, 0.35);
+
+  --background: var(--cream);
+  --foreground: var(--text);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-ink: var(--ink);
+  --color-emerald: var(--emerald);
+  --color-emerald-2: var(--emerald-2);
+  --color-emerald-soft: var(--emerald-soft);
+  --color-emerald-bright: var(--emerald-bright);
+  --color-cream: var(--cream);
+  --color-cream-2: var(--cream-2);
+  --color-line: var(--line);
+  --color-text: var(--text);
+  --color-text-soft: var(--text-soft);
+  --font-sans: "Manrope", system-ui, sans-serif;
+  --font-serif: "Fraunces", Georgia, serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: var(--cream);
+  color: var(--text);
+  font-family: "Manrope", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.serif {
+  font-family: "Fraunces", Georgia, serif;
+}
+
+/* ---------- buttons ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 14.5px;
+  border-radius: 999px;
+  padding: 12px 22px;
+  text-decoration: none;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+.btn:active {
+  transform: translateY(1px);
+}
+.btn-emerald {
+  background: linear-gradient(180deg, var(--emerald-bright), var(--emerald));
+  color: #fff;
+  box-shadow: 0 10px 24px -8px rgba(27, 77, 62, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+.btn-emerald:hover {
+  box-shadow: 0 14px 30px -8px rgba(27, 77, 62, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+.btn-ghost-dark {
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.35);
+}
+.btn-ghost-dark:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+.btn-line {
+  color: var(--text);
+  border-color: var(--line);
+  background: #fff;
+}
+.btn-line:hover {
+  border-color: var(--emerald);
+}
+.btn-sm {
+  padding: 9px 16px;
+  font-size: 13.5px;
+}
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none !important;
+}
+
+/* ---------- card / surfaces ---------- */
+.card {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: var(--shadow-1);
+}
+
+/* ---------- avatars ---------- */
+.avatar {
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-weight: 800;
+  flex-shrink: 0;
+  position: relative;
+  overflow: hidden;
+  background-size: cover;
+  background-position: center;
+}
+.av-a { background-image: linear-gradient(145deg, #5b6cfa, #2f3cc9); }
+.av-b { background-image: linear-gradient(145deg, #ff9a5a, #e85d2f); }
+.av-c { background-image: linear-gradient(145deg, #2fbf9e, #0e8c72); }
+.av-d { background-image: linear-gradient(145deg, #c96bd6, #8b2fc9); }
+.av-e { background-image: linear-gradient(145deg, #2f9e73, #1b4d3e); }
+.av-f { background-image: linear-gradient(145deg, #4fb0e8, #2563eb); }
+
+.crown {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--emerald-bright);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+  border: 2px solid #fff;
+}
+
+/* ---------- misc ---------- */
+.wrap {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+@media (min-width: 900px) {
+  .wrap {
+    padding: 0 56px;
+  }
+}
+
+input,
+select,
+textarea {
+  font-family: inherit;
+}
